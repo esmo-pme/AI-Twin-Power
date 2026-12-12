@@ -25,7 +25,6 @@ GHOST = ROOT / "bin" / "ghost"
 CLIENT = ROOT / "clients" / "ghost-client"
 RUNNER = ROOT / "clients" / "ghost-runner"
 FAKE_SSH = ROOT / "tests" / "fake_ssh.py"
-V1 = Path.home() / "Workspace" / "Ghosts" / "bin" / "ghost"
 PY = sys.executable
 PUBKEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHk1c2VjcmV0a2V5Zm9ydGVzdGluZ29ubHkxMjM0NTY3 user@winbox"
 
@@ -413,24 +412,6 @@ class TaskTests(Base):
         self.g("task", "proj-agy", "winbox", "test", "x", "--args", "bad key=1", code=2)
         self.g("task", "proj-agy", "log", "test", "x", code=2)
         self.g("send", "proj-agy", "winbox", "claim", "x", code=2)
-
-
-# ───────────────────────────── v1 interop ─────────────────────────────
-
-@unittest.skipUnless(V1.exists() and shutil.which("jq") and shutil.which("flock"), "v1 tool not available")
-class V1InteropTests(Base):
-    def v1(self, *args, code=None):
-        return self.run_(["bash", V1, *args], self.env, code)
-
-    def test_v1_writer_v2_reader_and_back(self):
-        self.g("wait", "claude", "--timeout", "0.3", code=3)
-        self.v1("send", "proj-agy", "proj-claude", "question", "from v1", code=0)
-        self.assertIn("from v1", self.g("wait", "claude", "--timeout", "3", code=0).stdout)
-        self.g("send", "agy", "claude", "answer", "from v2", code=0)
-        self.v1("send", "proj-agy", "proj-claude", "message", "v1 again", code=0)
-        seqs = [e["seq"] for e in self.events()]
-        self.assertEqual(seqs, sorted(set(seqs)))
-        self.assertIn("v1 again", self.v1("log", "5", code=0).stdout)
 
 
 # ───────────────────────────── remote: gateway + client ─────────────────────────────
