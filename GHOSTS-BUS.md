@@ -506,7 +506,7 @@ Worker-only (client): `ghost git <args>` (git with the bus key), `ghost doctor` 
 
 Exit codes: `0` ok/events · `1` refused (lock held, task taken, not allowed) · `2` usage/validation · `3` wait timeout · `4` waiter superseded / parent gone · `5` bus host unreachable (client).
 
-**Implementation:** `bin/ghost` is Python ≥ 3.9, stdlib only (v1 was bash+jq). The reason is resilience and testability: atomic file ops, real JSON, tar validation and one code path for status/tasks. On-disk formats stay v1-compatible, and both tools can share one bus during migration (tested).
+**Implementation:** `bin/ghost` is Python ≥ 3.9, stdlib only (v1 was bash+jq). The reason is resilience and testability: atomic file ops, real JSON, tar validation and one code path for status/tasks. On-disk event and lock formats remain backward-compatible with v1 histories.
 
 ---
 
@@ -518,7 +518,7 @@ Exit codes: `0` ok/events · `1` refused (lock held, task taken, not allowed) ·
 | **P1 Visibility & tokens** | `--re`/`thread`/`show`, task board, `status --line/--json/--watch`, `brief`, `doctor`, rotation | ✅ implemented, tested |
 | **P2 Remote workers** | gateway, `task`/`claim`/`progress`/`result`, artifacts, `worker add/key/serve/bundle`, client, join scripts | ✅ implemented, tested with a fake ssh that runs the real gateway |
 | **P3 Zero-token tier** | `ghost-runner` (cmd + local LLM), `runner.json`, escalation, autostart, node registry | ✅ implemented, tested (mock Ollama) |
-| **P4 Cutover** | symlink or copy `bin/ghost` onto `PATH`, run `ghost init` + `ghost doctor`, `ghost join` repos, agents re-briefed | ready when you are |
+| **P4 Cutover** | symlink or copy `bin/ghost` onto `PATH`, run `ghost init` + `ghost doctor`, `ghost join` repos, agents re-briefed | ✅ complete (v1 retired) |
 
 **Upgrading an existing v1 bus:**
 1. Announce on the v1 bus and wait until no locks are held.
@@ -528,7 +528,7 @@ Exit codes: `0` ok/events · `1` refused (lock held, task taken, not allowed) ·
 5. Run `ghost join` per repo. Repos with hand-written v1 hooks keep them; merge the printed `log commit` line into them by hand.
 6. Agents run `ghost brief`.
 
-Rollback = restore `bin/ghost.v1`. On-disk formats stay compatible.
+Once cutover is verified, delete `bin/ghost.v1` to retire v1 completely.
 
 ---
 
