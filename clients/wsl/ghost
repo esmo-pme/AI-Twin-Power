@@ -1,0 +1,15 @@
+#!/bin/sh
+# `ghost` for Git Bash on Windows (the shell Claude Code uses) when the Ghost Bus runs inside WSL on the
+# same machine. Same behaviour and settings as ghost.ps1 next to it; see docs/WSL-BUS.md.
+#   GHOST_WSL_DISTRO  WSL distribution (default: Ubuntu)
+#   GHOST_WSL_DIR     bus folder inside WSL (default: ~/.ghost-bus, on the Linux file system)
+# Passed through when set: GHOST_PROJECT, GHOST_HUMAN, GHOST_POLL, GHOST_SETTLE, GHOST_AGENT_PID.
+root=$(cd "$(dirname "$0")/../.." && pwd -W) || exit 2
+# Git Bash would rewrite arguments that look like POSIX paths before wsl.exe sees them: switch that off.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
+# The optional variables expand to nothing when unset (values must not contain spaces).
+exec wsl.exe -d "${GHOST_WSL_DISTRO:-Ubuntu}" --exec env "GHOST_DIR=${GHOST_WSL_DIR:-~/.ghost-bus}" \
+    ${GHOST_PROJECT:+GHOST_PROJECT=$GHOST_PROJECT} ${GHOST_HUMAN:+GHOST_HUMAN=$GHOST_HUMAN} \
+    ${GHOST_POLL:+GHOST_POLL=$GHOST_POLL} ${GHOST_SETTLE:+GHOST_SETTLE=$GHOST_SETTLE} \
+    ${GHOST_AGENT_PID:+GHOST_AGENT_PID=$GHOST_AGENT_PID} \
+    sh -c 'g=$(wslpath -u "$1") && shift && exec python3 "$g" "$@"' ghost "$root/bin/ghost" "$@"

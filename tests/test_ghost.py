@@ -147,6 +147,16 @@ class CoreTests(Base):
         self.g("wait", "claude", "--timeout", "0.3", code=3)                 # acks the batch
         self.assertIn("nothing pending", self.g("resume", "claude", code=0).stdout)
 
+    def test_copilot_creator_cop(self):
+        self.g("wait", "cop", "--timeout", "0.3", code=3)                    # bare creator expands to proj-cop
+        self.g("send", "claude", "cop", "review-request", "check abc1234", "--ref", "abc1234", code=0)
+        self.g("send", "other-agy", "*-cop", "message", "creator multicast", code=0)
+        p = self.g("wait", "proj-cop", "--timeout", "3", code=0)
+        self.assertIn("claude→me review-request: check abc1234", p.stdout)
+        self.assertIn("creator multicast", p.stdout)
+        self.g("result", "1", "proj-cop", "pass", "PASS abc1234", code=0)
+        self.assertIn("cop→me pass re#1", self.g("wait", "claude", "--timeout", "3", code=0).stdout)
+
     def test_first_wait_gets_recent_addressed_events(self):
         self.g("task", "proj-agy", "winbox", "test", "queued before worker existed", code=0)
         p = self.g("wait", "winbox-run", "--timeout", "3", code=0)
@@ -446,6 +456,11 @@ class RemoteTests(Base):
         self.setup_remote(creators="run")
         self.c("send", "winbox-run", "proj-agy", "message", "ok", code=0)
         self.c("send", "winbox-claude", "proj-agy", "message", "no", code=1)
+
+    def test_copilot_worker_creator(self):
+        self.setup_remote(creators="cop")
+        self.c("send", "winbox-cop", "proj-claude", "message", "copilot on the worker", code=0)
+        self.c("send", "winbox-gem", "proj-claude", "message", "no", code=1)
 
     def test_only_legit_closers_count(self):
         self.setup_remote()
@@ -788,10 +803,23 @@ class SetupTests(Base):
         self.assertEqual(p.returncode, 0, p.stderr)
         subprocess.run([PY, str(GHOST), "join"], cwd=r, env=env, capture_output=True, text=True)
         self.assertEqual((r / "CLAUDE.md").read_text().count("ghost-bus:start"), 1)
+        self.assertIn("webshop-cop", (r / "CLAUDE.md").read_text())
+        self.assertFalse((r / ".github").exists())                       # only existing instruction files get the snippet
         self.assertIn('GHOST_PROJECT="webshop"', (r / "scripts" / "ghost.sh").read_text())
         self.assertTrue(os.access(r / "scripts" / "hooks" / "post-commit", os.X_OK))
         self.assertEqual(subprocess.run(["git", "-C", str(r), "config", "core.hooksPath"], capture_output=True,
                                         text=True).stdout.strip(), "scripts/hooks")
+
+    def test_join_briefs_copilot_instructions(self):
+        def prep(r):
+            (r / ".github").mkdir()
+            (r / ".github" / "copilot-instructions.md").write_text("# rules\n")
+        r, out, _ = self._join_repo("shop", prep)
+        self.assertIn("snippet to .github/copilot-instructions.md", out)
+        text = (r / ".github" / "copilot-instructions.md").read_text()
+        self.assertTrue(text.startswith("# rules\n"))
+        self.assertEqual(text.count("ghost-bus:start"), 1)
+        self.assertIn("shop-cop", text)
 
     def _join_repo(self, name, prep=None):
         r = self.tmp / name

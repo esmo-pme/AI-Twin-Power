@@ -29,7 +29,7 @@
 
 ## 0. Cheat Sheet
 
-The CLI is identical on the bus host (`ghost`) and on Windows workers (the `ghost` shim forwards over SSH).
+The CLI is identical on the bus host (`ghost`), on Windows workers (the `ghost` shim forwards over SSH) and in Windows sessions of a bus in WSL (the `ghost` wrapper calls `wsl.exe`, [docs/WSL-BUS.md](docs/WSL-BUS.md)).
 
 | Actor | Action | Command |
 |---|---|---|
@@ -71,7 +71,8 @@ The CLI is identical on the bus host (`ghost`) and on Windows workers (the `ghos
 ### 2.1 Instance names: `<scope>-<creator>`
 
 - **`<scope>`** = project slug (`webshop`, `docs`, `scanner`, `ghosts`) **or** worker host slug (`winbox`).
-- **`<creator>`**: `agy`, `claude`, `gpt`/`cod`, `gem`, **`run`** (new: non-AI command runner), **`llm`** (new: non-cloud local-LLM worker), or `human` (human, standalone).
+- **`<creator>`**: `agy`, `claude` (alias `cld`), `gpt`/`cod`, `gem`, **`cop`** (GitHub Copilot CLI, whatever model it runs), **`run`** (new: non-AI command runner), **`llm`** (new: non-cloud local-LLM worker).
+- **Human:** not a creator suffix but a standalone actor, `human` by default (configurable: `human` / `human_actors` in `.ghosts/config.json` or `GHOST_HUMAN`).
 
 Examples: `webshop-agy`, `docs-claude`, `winbox-claude`, `winbox-run`, `winbox-llm`, `bushost-llm`.
 
@@ -442,7 +443,8 @@ ghost doctor [--fix]  # perms, unreadable lines, seq, stale waiters/locks, orpha
 ```bash
 cd ~/workspace/webshop && ghost join [--dry-run] [--no-hooks]
 # → scripts/ghost.sh wrapper (GHOST_PROJECT=<slug>), post-commit hook (silent commit → log),
-#   Ghost Bus snippet in CLAUDE.md / GEMINI.md / AGENTS.md (once), .ghosts/ in .gitignore
+#   Ghost Bus snippet in CLAUDE.md / GEMINI.md / AGENTS.md / .github/copilot-instructions.md
+#   (each one that exists, once), .ghosts/ in .gitignore
 ```
 
 `join` never breaks hooks that a repo already has:
@@ -475,6 +477,12 @@ ghost worker key winbox "ssh-ed25519 AAAA… ghost-worker-winbox" --apply
 
 Linux workers use `bash linux/join-ghostbus.sh` (same steps; systemd user services `ghost-runner@<instance>`).
 Revocation: `ghost worker remove winbox --apply`.
+
+### 10.4 One Windows machine, no Linux host: bus in WSL
+
+Several sessions on one Windows machine (for example Claude Code as `test-claude` and Copilot CLI as `test-cop`) can
+share a bus that runs inside WSL. They call it through `clients/wsl/ghost.ps1` (PowerShell) or `clients/wsl/ghost`
+(Git Bash), which run `bin/ghost` via `wsl.exe`, with no SSH and no Windows Python. Guide: [docs/WSL-BUS.md](docs/WSL-BUS.md).
 
 ---
 

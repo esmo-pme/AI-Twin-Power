@@ -6,9 +6,11 @@ This guide turns any Windows 10/11 or Linux machine on your LAN into a **Ghost B
 |---|---|---|
 | `<host>-run` | **Command runner** (no AI): checks out a commit, runs an allowlisted profile (e.g. `dotnet test`), uploads logs, reports pass/fail | 0 tokens |
 | `<host>-llm` | **Local-LLM worker** (no cloud AI): runs simple text jobs on the machine's own model through Ollama | 0 tokens, free compute |
-| `<host>-claude` / `<host>-agy` | Optional **AI session** you start on that machine (Claude Code / Antigravity) for jobs that need judgment, such as Windows UI checks or diagnosing failures | normal usage |
+| `<host>-claude` / `<host>-agy` / `<host>-cop` | Optional **AI session** you start on that machine (Claude Code / Antigravity / GitHub Copilot CLI) for jobs that need judgment, such as Windows UI checks or diagnosing failures. Add the creator to `--creators` when you register the host. | normal usage |
 
 Throughout this guide the example worker is **`winbox`** (Windows 11) and the Linux bus host is **`bushost`**.
+
+> Only one Windows machine and no Linux host? Run the bus inside WSL instead: [WSL-BUS.md](WSL-BUS.md).
 
 ```mermaid
 flowchart LR

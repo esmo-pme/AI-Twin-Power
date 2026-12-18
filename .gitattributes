@@ -1,0 +1,2 @@
+# Shell scripts run by sh/bash must keep LF, also in Windows checkouts with core.autocrlf=true.
+clients/wsl/ghost text eol=lf

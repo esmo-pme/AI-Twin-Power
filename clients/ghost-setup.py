@@ -223,7 +223,8 @@ def main():
     say("")
     say("Done. Next:")
     say("  · on the bus host: `ghost status` and `ghost nodes` should list this host")
-    say(f"  · AI sessions here: start Claude Code / agy and tell them: You are {host}-claude (or {host}-agy).")
+    say(f"  · AI sessions here: start Claude Code / agy / Copilot CLI and tell them: You are {host}-claude "
+        f"(or {host}-agy, {host}-cop). Each must be in the creators allowed for this host.")
     say(f"    Run `ghost brief {host}-claude` once, then keep `ghost wait {host}-claude` armed as a background task.")
     return 0
 
